@@ -1,5 +1,7 @@
 import bcrypt from "bcrypt";
+
 import { get_user_by_id, create_user, update_user } from "../models/userModels.js";
+
 const getUserById=async (req,res)=>{
     const user_id=parseInt(req.params.id);
     try {
@@ -12,6 +14,7 @@ const getUserById=async (req,res)=>{
         res.status(500).json({ message: "Error fetching user by id", error: error.message });
     }
 }
+
 
 const createUser=async (req,res)=>{
     console.log("inside user");
@@ -46,6 +49,9 @@ const createUser=async (req,res)=>{
 
 const updateUser=async (req,res)=>{
     const user_id=parseInt(req.params.id);
+    if(req.user.user_id!==user_id){
+        return res.status(403).json({message:"You are not authorized to update this user"});
+    }
     if (!req.body) {
     return res.status(400).json({ message: "Request body is required" });
     }
@@ -76,4 +82,4 @@ const updateUser=async (req,res)=>{
     }
 }
 
-export { getUserById, createUser, updateUser };
+export {  getUserById, createUser, updateUser };

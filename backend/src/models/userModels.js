@@ -10,9 +10,21 @@ async function get_user_by_id(id){
     }
 }
 
+
 async function create_user(user_name,password,contact_no){
     await pool.query("insert into users(user_name,password,contact_no) values(?,?,?);",[user_name,password,contact_no]);
 }
+
+async function get_user_by_user_name(user_name){
+    try{
+        const [user]=await pool.query("select user_id,user_name,password,contact_no from users where user_name=?",[user_name]);
+        return user[0]; // Return the first user object or undefined if not found
+    } catch (error) {
+        console.error("Error fetching user by username:", error);
+        throw error;
+    }
+}
+
 
 async function update_user(user_id,user_name,password,contact_no){
     const updates = [];
@@ -38,4 +50,4 @@ async function update_user(user_id,user_name,password,contact_no){
     return result.affectedRows > 0; // Returns true if a row was updated, false otherwise
 }
 
-export { get_user_by_id, create_user, update_user };
+export { get_user_by_id, create_user, update_user, get_user_by_user_name };

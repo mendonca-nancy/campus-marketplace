@@ -21,12 +21,12 @@ async function get_listing_by_id(id){
     }
 }
 
-async function create_listing(title,description,price,category,seller_id){
-    await pool.query("insert into listings(title,description,price,category,seller_id) values(?,?,?,?,?);",[title,description,price,category,seller_id]);
+async function create_listing(title,description,price,category,user_id){
+    await pool.query("insert into listings(title,description,price,category,seller_id) values(?,?,?,?,?);",[title,description,price,category,user_id]);
 }
 
 
-async function update_listing(listing_id,title,description,price,category){
+async function update_listing(listing_id,title,description,price,category,user_id){
     const updates = [];
     const values = [];
     if(title!==undefined){
@@ -49,13 +49,22 @@ async function update_listing(listing_id,title,description,price,category){
     if(updates.length === 0) {
         throw new Error("No fields to update");
     }
-    const sql=`update listings set ${updates.join(',')} where listing_id=?;`;
+
+    values.push(user_id);
+
+    // Check whether the listing belongs to this user
+    const [rows] = await pool.query("SELECT listing_id FROM listings WHERE listing_id=? AND seller_id=?",[listing_id, user_id]);
+    if (rows.length === 0) {
+        return false;
+    }
+
+    const sql=`update listings set ${updates.join(',')} where listing_id=? AND seller_id=?;`;
     const [result]=await pool.query(sql,values);
-    return result.affectedRows > 0; // Returns true if a row was updated, false otherwise
+    return true; 
 }
 
-async function delete_listing(listing_id){
-    const [result] = await pool.query("delete from listings where listing_id=?",[listing_id]);
+async function delete_listing(listing_id, seller_id){
+    const [result] = await pool.query("delete from listings where listing_id=? AND seller_id=?",[listing_id, seller_id]);
     return result.affectedRows > 0; // Returns true if a row was deleted, false otherwise
 }
 

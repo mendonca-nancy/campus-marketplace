@@ -12,6 +12,9 @@ const getAllListing=async (req,res)=>{
 
 //get listing by id, get user by id
 const getListingById = async (req, res) => {
+    if (!req.params.id) {
+        return res.status(400).json({ message: "Listing ID is required" });
+    }
     const listing_id=parseInt(req.params.id);
     try{
     const single_listing=await get_listing_by_id(listing_id);
@@ -28,7 +31,10 @@ const getListingById = async (req, res) => {
 
 //create listing
 const createListing=async (req,res)=>{
-    const {listing_title,listing_description,listing_price,listing_category,seller_id}=req.body;
+    if (!req.body) {
+        return res.status(400).json({ message: "Listing body is required" });
+    }
+    const {listing_title,listing_description,listing_price,listing_category}=req.body;
     if(!listing_title){
         return res.status(400).json({message:"listing_title is required"});
     }
@@ -38,11 +44,10 @@ const createListing=async (req,res)=>{
     if(!listing_category){
         return res.status(400).json({message:"listing_category is required"});
     }
-    if(!seller_id){
-        return res.status(400).json({message:"seller_id is required"});
-    }
+    
     try{
-        await create_listing(listing_title,listing_description,listing_price,listing_category,seller_id);
+        const user_id=req.user.user_id;
+        await create_listing(listing_title,listing_description,listing_price,listing_category,user_id);
         res.status(201).json({ message: "Listing created successfully" });
     }   
     catch(error){
@@ -52,16 +57,22 @@ const createListing=async (req,res)=>{
 
 //update listing
 const updateListing=async (req,res)=>{
-    if (!req.body) {
-    return res.status(400).json({ message: "Request body is required" });
+    
+    if (!req.params.id) {
+        return res.status(400).json({ message: "Listing ID is required" });
     }
+    if (!req.body) {
+        return res.status(400).json({ message: "Request body is required" });
+    }
+
     const listing_id=parseInt(req.params.id);
     const {listing_title,listing_description,listing_price,listing_category}=req.body;
-    if(!listing_title && !listing_description && !listing_price && !listing_category){
-        return res.status(400).json({message:"atleast one field is required to update"});
+    if (listing_title === undefined && listing_description === undefined && listing_price === undefined && listing_category === undefined) {
+        return res.status(400).json({message: "At least one field is required to update"});
     }
     try{
-        if(await update_listing(listing_id,listing_title,listing_description,listing_price,listing_category)){
+        const user_id=req.user.user_id;
+        if(await update_listing(listing_id,listing_title,listing_description,listing_price,listing_category,user_id)){
             res.status(200).json({message:"listing updated successfully"});
         }
         else{
@@ -76,9 +87,13 @@ const updateListing=async (req,res)=>{
 
 //delete listing
 const deleteListing=async (req,res)=>{
+    const user_id=req.user.user_id;
+    if (!req.params.id) {
+        return res.status(400).json({ message: "Listing ID is required" });
+    }
     const listing_id=parseInt(req.params.id);
     try{
-        if(await delete_listing(listing_id)){
+        if(await delete_listing(listing_id,user_id)){
             res.status(200).json({message:"listing deleted successfully"});
         } else {
             res.status(404).json({message:"listing not found"});
